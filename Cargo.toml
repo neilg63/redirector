@@ -3,6 +3,14 @@ name = "redirector"
 version = "0.1.0"
 edition = "2024"
 description = "Redirects visitors of a retired site to the best matching URL on the sites that replace it"
+repository = "https://github.com/neilg63/redirector"
+authors = ["Neil Gardner"]
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+keywords = ["redirect", "migration", "axum", "sitemap", "url"]
+categories = ["web-programming::http-server", "command-line-utilities"]
+# The working config and local files stay out of the published crate.
+exclude = ["/config.json", "/cache", "/.env"]
 
 [dependencies]
 axum = "0.8.9"

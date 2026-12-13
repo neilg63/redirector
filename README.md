@@ -29,9 +29,20 @@ patterns may be written with or without the leading slash. The destination uses 
 
 ## Running
 
+Install the binary from crates.io, or build it from a checkout:
+
 ```bash
-cargo run --release -- config.json
+cargo install redirector
 ```
+
+Copy `config.example.json` to `config.json`, edit it for your sites, and
+start the service in the same directory:
+
+```bash
+redirector
+```
+
+From a checkout, `cargo run --release` does the same.
 
 Where the service listens and which config it reads come from environment
 variables, which may be kept in a `.env` file in the directory the service
@@ -448,3 +459,16 @@ For a Drupal site whose feed gives each node id as `nid`:
 
 Nothing in the service is specific to a CMS: feeds, ids, languages, aliases
 and sections are all described by the config.
+
+## Licence
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENCE-APACHE](LICENCE-APACHE) or <https://www.apache.org/licenses/LICENSE-2.0>)
+- MIT licence ([LICENCE-MIT](LICENCE-MIT) or <https://opensource.org/licenses/MIT>)
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion
+in this work, as defined in the Apache-2.0 licence, shall be dual licensed as above, without
+any additional terms or conditions.
