@@ -2,7 +2,7 @@
 name = "redirector"
 version = "0.1.0"
 edition = "2024"
-description = "Redirects visitors of a retired site to the best matching URL on the sites that replace it"
+description = "Site and domain migration redirects: sends visitors of a retired site to the best matching URL on the sites that replace it, using feeds of real pages plus configurable rules"
 repository = "https://github.com/neilg63/redirector"
 authors = ["Neil Gardner"]
 readme = "README.md"

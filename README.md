@@ -1,10 +1,32 @@
 # redirector
 
-A small axum service whose only job is to send visitors of a retired site to
-the best matching URL on the sites that replace it.
+A small axum service for site and domain migrations. Its only job is to send
+visitors of a retired site to the best matching URL on the site, or sites,
+that replace it: a rebuilt site, an archive copy, or both.
 
-Point the old domain at this service (for example with a Cloudflare redirect
-to `new.example.org`) and it answers every request with a redirect chosen from:
+It works from lists of the pages that really exist on the new sites (JSON
+feeds, sitemaps or RSS), so most old addresses find their new home without
+anyone writing a rule, and a config file of aliases, patterns and sections
+covers the rest.
+
+## Where it sits
+
+Old addresses have to reach the service somehow. Either way works:
+
+- **Directly.** Point the old domain's DNS at the server running the
+  redirector (behind nginx or another proxy for TLS). It then answers for
+  the old host names themselves and sees the original `Host` header, so
+  language subdomains need no extra setup.
+- **Through a forwarding redirect.** Where the old domain cannot be pointed
+  at your server, have whatever controls it (a CDN or DNS provider's
+  redirect rule, or the old web server) redirect every request, path
+  intact, to a host you run the redirector on, such as
+  `go.newsite.example`. [docs/cloudflare.md](docs/cloudflare.md) shows this
+  with Cloudflare.
+
+## How a destination is chosen
+
+Every request is answered with a redirect chosen from:
 
 1. **override rules** – aliases and sections marked `"override": true`
 2. **site feeds** – an exact match in the list of paths that exist on each
@@ -115,13 +137,13 @@ require the same value as an `Authorization: Bearer <token>` header or a
 ## Checking a redirect
 
 ```bash
-curl -sI 'http://localhost:8888/news/some-story' -H 'Host: fr.ircwash.org'
+curl -sI 'http://localhost:8888/news/some-story' -H 'Host: fr.oldsite.example'
 ```
 
 Each redirect carries an `x-redirect-match` header naming what matched
 (`alias:/x`, `feed:live`, `rule:archive:type=biblio`, `parent:live`, `section:/news`, `fallback`).
 
-- `GET /__admin/resolve?url=https://fr.ircwash.org/news/x` – JSON showing
+- `GET /__admin/resolve?url=https://fr.oldsite.example/news/x` – JSON showing
   where an old URL would go, without redirecting. `url` may be a bare path,
   with an optional `host=` parameter.
 - `GET /__admin/health` – feed sizes, ages and cache times.
@@ -159,24 +181,31 @@ A site cannot be named `all`.
 
 ## Language subdomains
 
-The old site's language lives in its host name (`fr.ircwash.org`). The service
-learns the original host from, in order:
+An old site often keeps each language on its own host name
+(`fr.oldsite.example`). The service learns the original host from, in order:
 
 1. a path prefix: `/_h/<host>/<old path>` (`host_prefix`, default `/_h`)
 2. the `X-Forwarded-Host` header
 3. the `Host` header
 
-Which of these arrives depends on how the old domain is redirected:
+Which of these arrives depends on how old addresses reach the service:
 
-| Cloudflare redirect target                   | What the service sees     |
-| -------------------------------------------- | ------------------------- |
-| `https://new.riva.org/_h/${1}/${2}` for `https://*.ircwash.org/*` | prefix `/_h/fr/...`       |
-| `https://${1}.new.riva.org/${2}` (needs wildcard DNS and TLS)     | `Host: fr.new.riva.org`   |
-| `https://new.riva.org/${1}` for every host                        | nothing – language is lost |
+| Set-up | What the service sees |
+| --- | --- |
+| The old domain's DNS points at the service | `Host: fr.oldsite.example` (or `X-Forwarded-Host` behind a proxy) |
+| A forwarding redirect to `https://go.newsite.example/_h/<subdomain>/<path>` | prefix `/_h/fr/...` |
+| A forwarding redirect to `https://<subdomain>.go.newsite.example/<path>` (needs wildcard DNS and TLS) | `Host: fr.go.newsite.example` |
+| A forwarding redirect to `https://go.newsite.example/<path>` for every host | nothing – the language is lost |
+
+A forwarding redirect makes the browser ask a different host, so the
+original host name survives only if the redirect writes it into the new
+address; that is what the `/_h/` prefix is for. Behind a proxy, make sure it
+passes the host on (`proxy_set_header Host $host;` in nginx).
 
 `languages` maps a language code to host patterns. A pattern matches a host
 that equals it or starts with it followed by a dot, so `"fr"` covers
-`fr.ircwash.org`, `fr.new.riva.org` and the bare `fr` of the first row above.
+`fr.oldsite.example`, `fr.go.newsite.example` and the bare `fr` of a `/_h/fr/`
+prefix.
 `default_language` names the language served at a site's unprefixed URLs.
 
 How a language changes the destination is set per site:
@@ -376,7 +405,7 @@ and build the destination from what it captures:
 ```
 
 An archive page `/fr/actualites/titre` then goes to
-`https://www.riva.org/actualites/titre?lang=fr`.
+`https://www.newsite.example/actualites/titre?lang=fr`.
 
 - `path_pattern` is tested, ignoring case, against the path as the feed
   spells it, without its leading slash (`fr/actualites/titre`) and, if that
