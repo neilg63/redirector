@@ -1,0 +1,45 @@
+{
+  "default_status": 302,
+  "cache_minutes": 60,
+  "admin_path": "/__admin",
+  "cache_dir": "cache",
+  "default_language": "en",
+  "languages": {
+    "en": ["www", "en"],
+    "fr": ["fr"]
+  },
+  "sites": [
+    {
+      "name": "live",
+      "base_url": "https://www.riva.org",
+      "feed_url": "https://cms.riva.org/api/sitepaths",
+      "uri_path": "uri",
+      "strip_base_url": false,
+      "cache_minutes": 30,
+      "lang_style": "path_prefix",
+      "status": 301
+    },
+    {
+      "name": "archive",
+      "base_url": "https://ircwash-d7.platform-3.co.uk",
+      "feed_url": "https://ircwash-d7.platform-3.co.uk/api/sitepaths",
+      "uri_path": "url",
+      "strip_base_url": true,
+      "cache_minutes": 720,
+      "lang_style": "none",
+      "id_path": "nid",
+      "id_pattern": "^/node/(\\d+)$"
+    }
+  ],
+  "aliases": [
+    { "from": "/", "site": "live", "to": "/" },
+    { "from": "/home", "site": "live", "to": "/", "override": true }
+  ],
+  "sections": [
+    { "prefix": "/news", "site": "live", "to": "/journal" },
+    { "prefix": "/blog", "site": "live", "to": "/journal" },
+    { "prefix": "/blogs", "site": "live", "to": "/journal" },
+    { "prefix": "/projects", "site": "live", "to": "/projects" }
+  ],
+  "fallback": { "site": "archive", "to": "/", "append_rest": true }
+}
