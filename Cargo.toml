@@ -1,6 +1,6 @@
 [package]
 name = "redirector"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Site and domain migration redirects: sends visitors of a retired site to the best matching URL on the sites that replace it, using feeds of real pages plus configurable rules"
 repository = "https://github.com/neilg63/redirector"
@@ -22,7 +22,7 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 string-patterns = "0.4.0"
 to_segments = { version = "0.1.2", features = ["char-segments"] }
-tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "signal", "time", "fs"] }
+tokio = { version = "1.54.2", features = ["rt", "macros", "signal", "time", "fs"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 

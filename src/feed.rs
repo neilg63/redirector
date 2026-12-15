@@ -408,6 +408,19 @@ pub fn client() -> reqwest::Client {
         .expect("HTTP client")
 }
 
+/// `parse` on a separate thread, so that reading a large feed does not hold
+/// up redirects when the service runs on a single thread.
+async fn parse_aside(
+    body: impl AsRef<[u8]> + Send + 'static,
+    source: &'static str,
+    site: &Site,
+) -> Result<FeedIndex, String> {
+    let format = site.feed_format();
+    tokio::task::spawn_blocking(move || parse(body.as_ref(), source, &format))
+        .await
+        .map_err(|e| format!("parsing stopped: {e}"))?
+}
+
 /// Fetch a site's feed and, when it parses, save it as the cached copy.
 pub async fn fetch(
     client: &reqwest::Client,
@@ -422,7 +435,9 @@ pub async fn fetch(
         .and_then(|r| r.error_for_status())
         .map_err(|e| format!("{url}: {e}"))?;
     let body = response.bytes().await.map_err(|e| format!("{url}: {e}"))?;
-    let index = parse(&body, "feed", &site.feed_format()).map_err(|e| format!("{url}: {e}"))?;
+    let index = parse_aside(body.clone(), "feed", site)
+        .await
+        .map_err(|e| format!("{url}: {e}"))?;
 
     let file = cache_file(cache_dir, site);
     let saved = async {
@@ -445,7 +460,7 @@ pub async fn load_cached(cache_dir: &str, site: &Site) -> Option<FeedIndex> {
     let file = cache_file(cache_dir, site);
     let body = tokio::fs::read(&file).await.ok()?;
     let saved_at = tokio::fs::metadata(&file).await.ok()?.modified().ok()?;
-    match parse(&body, "cache", &site.feed_format()) {
+    match parse_aside(body, "cache", site).await {
         Ok(mut index) => {
             index.loaded_at = saved_at;
             Some(index)

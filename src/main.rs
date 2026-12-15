@@ -522,7 +522,7 @@ const DEFAULT_HOST: &str = "0.0.0.0";
 const DEFAULT_PORT: u16 = 8888;
 const DEFAULT_CONFIG: &str = "config.json";
 
-#[tokio::main]
+#[tokio::main(flavor = "current_thread")]
 async fn main() {
     // A `.env` file in the working directory (or above it) supplies
     // variables the real environment has not already set.
@@ -558,6 +558,16 @@ async fn main() {
     };
     let listen = (settings.host, settings.port);
 
+    // Claim the port before loading any feed: if it is taken, a service
+    // manager restarting us should not cost a full feed load each time.
+    let listener = match tokio::net::TcpListener::bind((listen.0.as_str(), listen.1)).await {
+        Ok(listener) => listener,
+        Err(e) => {
+            eprintln!("cannot listen on {}:{}: {e}", listen.0, listen.1);
+            std::process::exit(1);
+        }
+    };
+
     let client = feed::client();
     let (feeds, _) = load_feeds(&client, &config, None, &Force::None).await;
     let app = Arc::new(App {
@@ -579,13 +589,6 @@ async fn main() {
         }
     });
 
-    let listener = match tokio::net::TcpListener::bind((listen.0.as_str(), listen.1)).await {
-        Ok(listener) => listener,
-        Err(e) => {
-            eprintln!("cannot listen on {}:{}: {e}", listen.0, listen.1);
-            std::process::exit(1);
-        }
-    };
     tracing::info!("listening on {}:{}", listen.0, listen.1);
     axum::serve(listener, router(app))
         .with_graceful_shutdown(shutdown())

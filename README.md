@@ -1,3 +1,7 @@
+[![mirror](https://img.shields.io/badge/mirror-github-blue)](https://github.com/neilg63/redirector)
+[![crates.io](https://img.shields.io/crates/v/redirector.svg)](https://crates.io/crates/redirector)
+[![docs.rs](https://img.shields.io/badge/docs.rs-readme-blue)](https://docs.rs/crate/redirector/latest)
+
 # redirector
 
 A small axum service for site and domain migrations. Its only job is to send
